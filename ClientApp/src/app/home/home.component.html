@@ -1,0 +1,102 @@
+<section class="map-shell">
+  <div class="map-shell__copy">
+    <span class="map-shell__eyebrow">GeoFencing</span>
+    <h1>Save named fences and warn when live GPS leaves the area</h1>
+    <p>
+      Start drawing, click the map to place fence points, double-click or finish the shape,
+      then save it with a name. Saved fences are loaded again whenever the server starts.
+    </p>
+  </div>
+
+  <div class="map-shell__controls">
+    <label class="map-shell__field">
+      <span>Fence name</span>
+      <input
+        type="text"
+        [(ngModel)]="fenceName"
+        placeholder="Warehouse boundary"
+      />
+    </label>
+
+    <div class="map-shell__buttons">
+      <button type="button" class="btn btn-outline-primary" (click)="startFenceDrawing()">
+        Start drawing
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="finishFenceDrawing()"
+        [disabled]="!canFinishFence"
+      >
+        Finish fence
+      </button>
+      <button
+        type="button"
+        class="btn btn-success"
+        (click)="saveFence()"
+        [disabled]="isSavingFence || draftFencePoints.length < 3"
+      >
+        {{ isSavingFence ? 'Saving...' : 'Save fence' }}
+      </button>
+      <button type="button" class="btn btn-link" (click)="cancelFenceDrawing()">
+        Clear draft
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="isDrawing" class="map-shell__drawing-tip" role="status">
+    {{ drawingMessage }}
+  </div>
+
+  <div class="map-shell__stats">
+    <div class="map-shell__stat">
+      <span>Status</span>
+      <strong>{{ isLocating ? 'Locating...' : hasLocation ? 'Live' : 'Blocked' }}</strong>
+    </div>
+    <div class="map-shell__stat">
+      <span>Fence status</span>
+      <strong>{{ geofenceStatus }}</strong>
+    </div>
+    <div class="map-shell__stat">
+      <span>Accuracy</span>
+      <strong>{{ accuracyMeters !== null ? (accuracyMeters + ' m') : 'Pending' }}</strong>
+    </div>
+    <div class="map-shell__stat">
+      <span>Last update</span>
+      <strong>{{ lastUpdatedLabel }}</strong>
+    </div>
+  </div>
+
+  <div *ngIf="warningMessage" class="map-shell__warning" role="alert">
+    {{ warningMessage }}
+  </div>
+
+  <div *ngIf="errorMessage || fenceError" class="map-shell__alert" role="alert">
+    {{ errorMessage || fenceError }}
+  </div>
+
+  <div *ngIf="fences.length > 0" class="map-shell__fences">
+    <button
+      *ngFor="let fence of fences"
+      type="button"
+      class="map-shell__fence-chip"
+      [class.map-shell__fence-chip--active]="fence.id === activeFenceId"
+      (click)="selectFence(fence.id)"
+    >
+      {{ fence.name }}
+    </button>
+  </div>
+
+  <div class="map-shell__canvas">
+    <div #mapContainer class="map-shell__map" aria-label="Live geofence map"></div>
+
+    <button
+      class="map-shell__recenter"
+      type="button"
+      (click)="recenterOnUser()"
+      [disabled]="!hasLocation"
+    >
+      Recenter
+    </button>
+  </div>
+</section>

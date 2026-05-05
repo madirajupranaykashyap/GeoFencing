@@ -1,0 +1,227 @@
+.map-shell {
+  display: grid;
+  gap: 1.5rem;
+  padding: 2rem 0 3rem;
+}
+
+.map-shell__copy {
+  max-width: 56rem;
+}
+
+.map-shell__eyebrow {
+  display: inline-flex;
+  margin-bottom: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.12);
+  color: #115e59;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.map-shell__copy h1 {
+  margin-bottom: 0.75rem;
+  color: #0f172a;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 1.05;
+}
+
+.map-shell__copy p {
+  margin: 0;
+  color: #334155;
+  font-size: 1.05rem;
+}
+
+.map-shell__controls {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 1.25rem;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06);
+}
+
+.map-shell__field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.map-shell__field span {
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.map-shell__field input {
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.85rem;
+  background: #fff;
+}
+
+.map-shell__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.map-shell__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem;
+}
+
+.map-shell__drawing-tip {
+  padding: 0.95rem 1rem;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: 1rem;
+  background: rgba(255, 251, 235, 0.92);
+  color: #92400e;
+  font-weight: 600;
+}
+
+.map-shell__stat {
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06);
+}
+
+.map-shell__stat span {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #64748b;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.map-shell__stat strong {
+  color: #0f172a;
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+
+.map-shell__warning,
+.map-shell__alert {
+  padding: 0.95rem 1rem;
+  border-radius: 1rem;
+}
+
+.map-shell__warning {
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  background: rgba(254, 243, 199, 0.9);
+  color: #92400e;
+}
+
+.map-shell__alert {
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  background: rgba(254, 226, 226, 0.8);
+  color: #991b1b;
+}
+
+.map-shell__fences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.map-shell__fence-chip {
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  border-radius: 999px;
+  padding: 0.65rem 1rem;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.map-shell__fence-chip--active {
+  border-color: rgba(220, 38, 38, 0.2);
+  background: rgba(254, 242, 242, 0.96);
+  color: #b91c1c;
+}
+
+.map-shell__canvas {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+}
+
+.map-shell__map {
+  min-height: 70vh;
+}
+
+.map-shell__map--drawing {
+  cursor: crosshair;
+}
+
+.map-shell__recenter {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 500;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.8rem 1.15rem;
+  background: #0f766e;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 12px 24px rgba(15, 118, 110, 0.35);
+}
+
+.map-shell__recenter:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+:host ::ng-deep .live-location-marker {
+  background: transparent;
+  border: 0;
+}
+
+:host ::ng-deep .live-location-marker__dot {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: #0f766e;
+  box-shadow: 0 0 0 10px rgba(20, 184, 166, 0.2);
+  animation: location-pulse 1.8s infinite;
+}
+
+@keyframes location-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.35);
+  }
+
+  70% {
+    box-shadow: 0 0 0 14px rgba(20, 184, 166, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(20, 184, 166, 0);
+  }
+}
+
+@media (max-width: 767px) {
+  .map-shell {
+    padding-top: 1rem;
+  }
+
+  .map-shell__map {
+    min-height: 60vh;
+  }
+
+  .map-shell__buttons {
+    flex-direction: column;
+  }
+}
