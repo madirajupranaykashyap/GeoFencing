@@ -1,17 +1,18 @@
 using System.Text.Json;
+using System.Globalization;
 using GeoFencing.Models;
 using Microsoft.Data.Sqlite;
 
 namespace GeoFencing.Services;
 
-public sealed class FenceRepository
+public sealed class FenceRepository : IFenceRepository
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly string _connectionString;
     private readonly ILogger<FenceRepository> _logger;
-    private readonly List<FenceDto> _cache = [];
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    private FenceDto[] _cache = [];
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
 
     public FenceRepository(IWebHostEnvironment environment, ILogger<FenceRepository> logger)
     {
@@ -29,7 +30,7 @@ public sealed class FenceRepository
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        await _gate.WaitAsync(cancellationToken);
+        await _writeGate.WaitAsync(cancellationToken);
 
         try
         {
@@ -50,64 +51,36 @@ public sealed class FenceRepository
 
             await createCommand.ExecuteNonQueryAsync(cancellationToken);
 
-            _cache.Clear();
-            _cache.AddRange(await LoadAllInternalAsync(connection, cancellationToken));
-
-            _logger.LogInformation("Loaded {FenceCount} fences from database.", _cache.Count);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    public async Task<IReadOnlyList<FenceDto>> GetAllAsync(CancellationToken cancellationToken = default)
-    {
-        await _gate.WaitAsync(cancellationToken);
-
-        try
-        {
-            return _cache
+            _cache = (await LoadAllInternalAsync(connection, cancellationToken))
                 .OrderByDescending(fence => fence.UpdatedUtc)
                 .ToArray();
+
+            _logger.LogInformation("Loaded {FenceCount} fences from database.", _cache.Length);
         }
         finally
         {
-            _gate.Release();
+            _writeGate.Release();
         }
     }
 
-    public async Task<FenceDto?> GetLatestAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<FenceDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        await _gate.WaitAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IReadOnlyList<FenceDto>>(_cache.ToArray());
+    }
 
-        try
-        {
-            return _cache
-                .OrderByDescending(fence => fence.UpdatedUtc)
-                .FirstOrDefault();
-        }
-        finally
-        {
-            _gate.Release();
-        }
+    public Task<FenceDto?> GetLatestAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_cache.FirstOrDefault());
     }
 
     public async Task<FenceDto> SaveAsync(CreateFenceRequest request, CancellationToken cancellationToken = default)
     {
-        var name = request.Name.Trim();
+        ArgumentNullException.ThrowIfNull(request);
+        var (name, points) = FenceValidation.Validate(request);
 
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("Fence name is required.", nameof(request));
-        }
-
-        if (request.Points.Count < 3)
-        {
-            throw new ArgumentException("A fence needs at least three points.", nameof(request));
-        }
-
-        await _gate.WaitAsync(cancellationToken);
+        await _writeGate.WaitAsync(cancellationToken);
 
         try
         {
@@ -122,7 +95,7 @@ public sealed class FenceRepository
 
             var existingCreatedUtcValue = await findCreatedCommand.ExecuteScalarAsync(cancellationToken);
             var createdUtc = existingCreatedUtcValue is string existingCreatedUtc
-                ? DateTimeOffset.Parse(existingCreatedUtc)
+                ? ParseTimestamp(existingCreatedUtc)
                 : now;
 
             var upsertCommand = connection.CreateCommand();
@@ -135,7 +108,7 @@ public sealed class FenceRepository
                     updated_utc = excluded.updated_utc;
                 """;
             upsertCommand.Parameters.AddWithValue("$name", name);
-            upsertCommand.Parameters.AddWithValue("$pointsJson", JsonSerializer.Serialize(request.Points, JsonOptions));
+            upsertCommand.Parameters.AddWithValue("$pointsJson", JsonSerializer.Serialize(points, JsonOptions));
             upsertCommand.Parameters.AddWithValue("$createdUtc", createdUtc.ToString("O"));
             upsertCommand.Parameters.AddWithValue("$updatedUtc", now.ToString("O"));
 
@@ -159,22 +132,13 @@ public sealed class FenceRepository
             }
 
             var fence = ReadFence(reader);
-            var existingIndex = _cache.FindIndex(item => item.Id == fence.Id);
-
-            if (existingIndex >= 0)
-            {
-                _cache[existingIndex] = fence;
-            }
-            else
-            {
-                _cache.Add(fence);
-            }
+            _cache = UpsertSnapshot(_cache, fence);
 
             return fence;
         }
         finally
         {
-            _gate.Release();
+            _writeGate.Release();
         }
     }
 
@@ -210,8 +174,32 @@ public sealed class FenceRepository
             reader.GetInt64(0),
             reader.GetString(1),
             points,
-            DateTimeOffset.Parse(reader.GetString(3)),
-            DateTimeOffset.Parse(reader.GetString(4))
+            ParseTimestamp(reader.GetString(3)),
+            ParseTimestamp(reader.GetString(4))
         );
+    }
+
+    private static DateTimeOffset ParseTimestamp(string value)
+    {
+        return DateTimeOffset.ParseExact(value, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+    }
+
+    private static FenceDto[] UpsertSnapshot(IReadOnlyList<FenceDto> existing, FenceDto updated)
+    {
+        var list = existing.ToList();
+        var existingIndex = list.FindIndex(item => item.Id == updated.Id);
+
+        if (existingIndex >= 0)
+        {
+            list[existingIndex] = updated;
+        }
+        else
+        {
+            list.Add(updated);
+        }
+
+        return list
+            .OrderByDescending(item => item.UpdatedUtc)
+            .ToArray();
     }
 }

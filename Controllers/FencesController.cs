@@ -8,9 +8,9 @@ namespace GeoFencing.Controllers;
 [Route("api/[controller]")]
 public sealed class FencesController : ControllerBase
 {
-    private readonly FenceRepository _repository;
+    private readonly IFenceRepository _repository;
 
-    public FencesController(FenceRepository repository)
+    public FencesController(IFenceRepository repository)
     {
         _repository = repository;
     }
@@ -40,17 +40,28 @@ public sealed class FencesController : ControllerBase
         [FromBody] CreateFenceRequest request,
         CancellationToken cancellationToken)
     {
+        if (request is null)
+        {
+            return ValidationProblem(new ValidationProblemDetails
+            {
+                Title = "Invalid fence",
+                Detail = "Request body is required.",
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+
         try
         {
             var fence = await _repository.SaveAsync(request, cancellationToken);
             return Ok(fence);
         }
-        catch (ArgumentException exception)
+        catch (FenceValidationException exception)
         {
             return ValidationProblem(new ValidationProblemDetails
             {
                 Title = "Invalid fence",
-                Detail = exception.Message
+                Detail = exception.Message,
+                Status = StatusCodes.Status400BadRequest
             });
         }
     }

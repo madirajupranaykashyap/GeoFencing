@@ -5,11 +5,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddSingleton<FenceRepository>();
+builder.Services.AddSingleton<IFenceRepository, FenceRepository>();
 
 var app = builder.Build();
 
-await app.Services.GetRequiredService<FenceRepository>().InitializeAsync();
+await app.Services.GetRequiredService<IFenceRepository>().InitializeAsync();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
