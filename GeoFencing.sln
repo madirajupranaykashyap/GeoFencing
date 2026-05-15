@@ -5,6 +5,10 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GeoFencing", "GeoFencing.csproj", "{02164970-029C-4DC0-A999-7258B20122DE}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GeoFencing.Tests", "tests\GeoFencing.Tests\GeoFencing.Tests.csproj", "{603F24F8-BF8F-494E-B922-71E7E9648364}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,8 +31,23 @@ Global
 		{02164970-029C-4DC0-A999-7258B20122DE}.Release|x64.Build.0 = Release|Any CPU
 		{02164970-029C-4DC0-A999-7258B20122DE}.Release|x86.ActiveCfg = Release|Any CPU
 		{02164970-029C-4DC0-A999-7258B20122DE}.Release|x86.Build.0 = Release|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Debug|x64.Build.0 = Debug|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Debug|x86.Build.0 = Debug|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Release|Any CPU.Build.0 = Release|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Release|x64.ActiveCfg = Release|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Release|x64.Build.0 = Release|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Release|x86.ActiveCfg = Release|Any CPU
+		{603F24F8-BF8F-494E-B922-71E7E9648364}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{603F24F8-BF8F-494E-B922-71E7E9648364} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

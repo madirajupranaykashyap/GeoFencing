@@ -1,20 +1,9 @@
 import { isPlatformBrowser } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, PLATFORM_ID, ViewChild } from '@angular/core';
 import type * as LeafletNamespace from 'leaflet';
-
-interface FencePoint {
-  lat: number;
-  lng: number;
-}
-
-interface Fence {
-  id: number;
-  name: string;
-  points: FencePoint[];
-  createdUtc: string;
-  updatedUtc: string;
-}
+import { FenceApiService } from './fence-api.service';
+import { GeofenceService } from './geofence.service';
+import { Fence, FencePoint, GeofenceStatus } from './home.models';
 
 @Component({
   selector: 'app-home',
@@ -29,7 +18,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   fenceError = '';
   fenceName = '';
   fences: Fence[] = [];
-  geofenceStatus: 'inside' | 'outside' | 'unknown' = 'unknown';
+  geofenceStatus: GeofenceStatus = 'unknown';
   hasLocation = false;
   isDrawing = false;
   isLocating = true;
@@ -52,9 +41,12 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   private marker?: LeafletNamespace.Marker;
   private watchId: number | null = null;
   private hasCenteredOnUser = false;
+  private readonly transitionMessageCooldownMs = 15000;
+  private lastTransitionMessageAt = 0;
 
   constructor(
-    private readonly http: HttpClient,
+    private readonly fenceApi: FenceApiService,
+    private readonly geofenceService: GeofenceService,
     @Inject(PLATFORM_ID) platformId: object
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
@@ -146,11 +138,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     this.isSavingFence = true;
     this.fenceError = '';
 
-    this.http
-      .post<Fence>('/api/fences', {
-        name: fenceName,
-        points: this.draftFencePoints,
-      })
+    this.fenceApi
+      .save(fenceName, this.draftFencePoints)
       .subscribe({
         next: (savedFence) => {
           this.isSavingFence = false;
@@ -262,7 +251,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   }
 
   private loadFences(): void {
-    this.http.get<Fence[]>('/api/fences').subscribe({
+    this.fenceApi.getAll().subscribe({
       next: (fences) => {
         this.fences = fences;
         this.renderSavedFences();
@@ -483,44 +472,34 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const isInside = this.isPointInsidePolygon(
+    const isInside = this.geofenceService.isPointInsidePolygon(
       { lat: this.latitude, lng: this.longitude },
       activeFence.points
     );
 
     const nextStatus: 'inside' | 'outside' = isInside ? 'inside' : 'outside';
 
-    if (this.geofenceStatus === 'inside' && nextStatus === 'outside') {
+    const previousStatus = this.geofenceStatus;
+    if (previousStatus === nextStatus && nextStatus === 'inside') {
+      this.warningMessage = '';
+      this.geofenceStatus = nextStatus;
+      return;
+    }
+
+    const now = Date.now();
+    const canEmitTransitionMessage = now - this.lastTransitionMessageAt >= this.transitionMessageCooldownMs;
+
+    if (previousStatus === 'inside' && nextStatus === 'outside' && canEmitTransitionMessage) {
       this.warningMessage = `Warning: you moved outside "${activeFence.name}".`;
-      window.alert(this.warningMessage);
-    } else if (this.geofenceStatus === 'outside' && nextStatus === 'inside') {
+      this.lastTransitionMessageAt = now;
+    } else if (previousStatus === 'outside' && nextStatus === 'inside' && canEmitTransitionMessage) {
       this.warningMessage = `You are back inside "${activeFence.name}".`;
+      this.lastTransitionMessageAt = now;
     } else if (nextStatus === 'inside') {
       this.warningMessage = '';
     }
 
     this.geofenceStatus = nextStatus;
-  }
-
-  private isPointInsidePolygon(point: FencePoint, polygon: FencePoint[]): boolean {
-    let inside = false;
-
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-      const xi = polygon[i].lng;
-      const yi = polygon[i].lat;
-      const xj = polygon[j].lng;
-      const yj = polygon[j].lat;
-
-      const intersects =
-        yi > point.lat !== yj > point.lat &&
-        point.lng < ((xj - xi) * (point.lat - yi)) / (yj - yi) + xi;
-
-      if (intersects) {
-        inside = !inside;
-      }
-    }
-
-    return inside;
   }
 
   private upsertFence(savedFence: Fence): void {
